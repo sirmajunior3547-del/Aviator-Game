@@ -2,25 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Aviator Game</title>
+<title>Aviator Game Full</title>
 <style>
 body {
     margin: 0;
     font-family: Arial, sans-serif;
-    background: linear-gradient(120deg, #0d0d0d, #1a1a1a);
+    background: #0d0d0d;
     color: white;
     text-align: center;
 }
 h1 {
-    margin-top: 20px;
     color: red;
+    margin-top: 20px;
 }
-#gameCard {
-    background: #111;
+#gameContainer {
     width: 90%;
-    max-width: 500px;
+    max-width: 600px;
     height: 400px;
     margin: 40px auto;
+    background: #111;
     border-radius: 20px;
     box-shadow: 0 0 25px rgba(255,0,0,0.5);
     position: relative;
@@ -34,10 +34,17 @@ h1 {
     transition: bottom 0.05s linear, left 0.05s linear;
 }
 #multiplier {
-    font-size: 48px;
-    margin: 25px 0;
+    font-size: 36px;
+    margin: 15px 0;
     color: lime;
     font-weight: bold;
+}
+#graph {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
 }
 button {
     padding: 15px 40px;
@@ -56,27 +63,25 @@ footer {
 }
 </style>
 </head>
-
 <body>
 
 <h1>Aviator Game</h1>
 
-<div id="gameCard">
+<div id="gameContainer">
+    <canvas id="graph"></canvas>
     <div id="plane">✈️</div>
 </div>
 
-<div id="multiplier">Waiting for next round...</div>
+<div id="multiplier">Waiting...</div>
 <button onclick="startGame()">Start Next Round</button>
 
 <audio id="flySound" src="https://assets.mixkit.co/active_storage/sfx/2013/2013-preview.mp3"></audio>
 <audio id="crashSound" src="https://assets.mixkit.co/active_storage/sfx/2044/2044-preview.mp3"></audio>
 
-<footer>
-Powered by Stripe
-</footer>
+<footer>Powered by Stripe</footer>
 
 <script>
-// Same 100 crash points in order
+// Full 100 crash points
 let crashPoints = [
 1.00, 2.45, 3.21, 7.83, 5.60, 12.34, 8.76, 3.50, 15.20, 20.45,
 4.90, 9.80, 6.25, 7.40, 18.75, 25.60, 11.50, 9.33, 3.88, 5.99,
@@ -93,7 +98,7 @@ let crashPoints = [
 let round = 0;
 
 function startGame() {
-    if(round >= crashPoints.length) {
+    if(round >= crashPoints.length){
         alert("All rounds completed!");
         return;
     }
@@ -101,26 +106,51 @@ function startGame() {
     let target = crashPoints[round];
     round++;
 
-    let current = 1;
     const plane = document.getElementById("plane");
     const multiplierDisplay = document.getElementById("multiplier");
     const flySound = document.getElementById("flySound");
     const crashSound = document.getElementById("crashSound");
+    const canvas = document.getElementById("graph");
+    const ctx = canvas.getContext("2d");
+
+    canvas.width = canvas.offsetWidth;
+    canvas.height = canvas.offsetHeight;
 
     plane.style.bottom = "20px";
     plane.style.left = "20px";
-    multiplierDisplay.innerHTML = current.toFixed(2) + "x";
+
+    multiplierDisplay.innerHTML = "1.00x";
 
     flySound.currentTime = 0;
     flySound.volume = 1.0;
     flySound.play();
 
+    let current = 1.0;
+    let graphData = [];
+
     const interval = setInterval(() => {
         current += 0.05;
 
+        // Update multiplier
         multiplierDisplay.innerHTML = current.toFixed(2) + "x";
+
+        // Plane movement
         plane.style.left = 20 + current*2 + "px";
         plane.style.bottom = 20 + current*1.8 + "px";
+
+        // Graph update
+        graphData.push(current);
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+        for(let i=0;i<graphData.length;i++){
+            let gx = i * (canvas.width/100);
+            let gy = canvas.height - (graphData[i]/target * canvas.height);
+            ctx.lineTo(gx, gy);
+        }
+        ctx.strokeStyle = "lime";
+        ctx.lineWidth = 3;
+        ctx.stroke();
 
         if(current >= target){
             clearInterval(interval);
